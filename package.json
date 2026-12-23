@@ -1,0 +1,33 @@
+{
+  "name": "reprodesk",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "dev": "concurrently -k \"node --watch server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "demo": "npm run build && node server/demo.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "lucide-react": "^1.96.0",
+    "mongoose": "^9.13.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5",
+    "mongodb-memory-server": "^12.1.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2",
+    "vite": "^7.3.8"
+  }
+}
