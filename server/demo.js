@@ -1,8 +1,7 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { Issue } from "./issue.js";
-process.env.REPRO_DEMO = "1";
-const { start } = await import("./index.js");
+import { start } from "./start.js";
 const db = await MongoMemoryServer.create({
   binary: { version: process.env.MONGOMS_VERSION || "7.0.24" },
 });

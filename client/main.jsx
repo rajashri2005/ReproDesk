@@ -55,7 +55,8 @@ function App() {
   function open(issue) {
     setFormError("");
     setActive(issue);
-    dialog.current.showModal();
+    if (!dialog.current.open) dialog.current.showModal();
+    if (!issue) dialog.current.querySelector("input")?.focus();
   }
   async function detail(id) {
     setBusy(true);
@@ -222,6 +223,7 @@ function App() {
           if (busy) e.preventDefault();
         }}
         onClose={() => {
+          dialog.current.querySelector("form")?.reset();
           setActive(null);
           setFormError("");
         }}
