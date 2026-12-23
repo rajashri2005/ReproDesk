@@ -12,7 +12,15 @@ test("demo ignores the configured database and discards edits after restart", as
         const url = "http://127.0.0.1:" + server.address().port + "/api/issues";
         const res = await fetch(url);
         assert.equal(res.status, 200);
-        assert.equal((await res.json()).length, 6);
+        const issues = await res.json();
+        assert.equal(issues.length, 6);
+        assert.equal(new Set(issues.map((issue) => issue._id)).size, 6);
+        assert.equal(new Set(issues.map((issue) => issue.title.trim())).size, 6);
+        for (const issue of issues) {
+          assert.match(issue._id, /^[a-f0-9]{24}$/i);
+          assert.ok(issue.title.trim());
+          assert.ok(Date.parse(issue.createdAt) <= Date.now());
+        }
         if (first) {
           const saved = await fetch(url, {
             method: "POST",

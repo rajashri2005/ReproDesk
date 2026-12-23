@@ -1,29 +1,31 @@
 # Code0 development log
 
-The review used the Git Tree and file comparisons in Frigga CodeZero 2.3.7 in VS Code. OpenRouter was disconnected. Codex assisted with implementation and tests. The results below come from running the application and checking its responses separately from the extension.
+Three read-only reviews ran in the CodeZero VS Code extension with OpenRouter set to Auto (free). The prompts described ReproDesk's behavior. Codex assisted with applying the suggestions and running the checks. The model did not run the tests.
 
-## 1. When does a title count as valid?
+## 1. Two tabs start work at once
 
-The Git Tree view of commit e9b6bc1 led to the [issue schema](../server/issue.js). Its diff showed that whitespace is trimmed. This suggested testing the stored value as well as the HTTP response.
+**Question** — How should two concurrent requests with the same version update one issue?
 
-The [API tests](../tests/issues.test.js) submitted a padded five-letter title and 1,500 characters of steps. The saved title was `Valid`. Four letters after trimming, a 101-character title, 1,501 characters of steps and whitespace-only actual results were rejected without creating extra records.
+Code0 suggested an atomic increment and parallel requests. Its counter example expected both writes to accumulate. That would break the single transition rule. The [Express handler](../server/app.js) already matches both ID and version and updates status, version and history together.
 
-## 2. Can the demo change a configured database?
+The [race test](../tests/issues.test.js) sends two PATCH requests for version 0. It now checks the saved version and ordered history as well as the responses. One request returned 200 and the other 409. The saved version was 1 and the only statuses were Open and In progress.
 
-The server/demo.js comparison in e012110 showed the move from a startup flag and dynamic import to a shared startup function. That made the boundary between persistent and demo connections easier to identify.
+## 2. Reject an empty reopening reason
 
-The [demo lifecycle](../server/demo-server.js) now exposes startup and shutdown for an [integration test](../tests/demo.test.js). With the configured URI pointing to an unused address, the first instance accepted a seventh report. A second instance started with the original six.
+**Question** — What should be checked after a reopening request with only whitespace?
 
-## 3. What happens when a dialog is reopened?
+Code0 proposed a follow-up read and checking timestamps. It assumed a POST endpoint, a 400 response and an open starting state. ReproDesk uses PATCH on a resolved issue. Its workflow returns 422 for an insufficient reason.
 
-The client/main.jsx comparison in e012110 highlighted focus and cleanup when the dialog closes. In the browser, the title received focus and closing an unfinished report cleared the draft on reopening.
+The [new regression test](../tests/issues.test.js) resolves a report, reads it, submits spaces and a tab, then reads it again. The 422 response and full document comparison passed, including the original fix note, history, version and update time.
 
-A related manual check opened one report in two tabs. Starting work in the first prevented a stale update in the second. **Reload issue** showed the current state. A blank resolution was blocked, and resolving with a note then reopening with a reason preserved the activity.
+## 3. Detect malformed demo records
 
-## 4. Is the maximum note length inclusive?
+**Question** — How could the seed data be wrong even with exactly six issues?
 
-The tests/issues.test.js diff in 8b62626 showed coverage for rejecting a 401-character note. The accepted boundary still needed a check.
+Code0 suggested checking nonblank titles, distinct ObjectIds and creation times. The [demo test](../tests/demo.test.js) now checks the 24-digit hexadecimal ID format, uniqueness, titles and timestamps on both starts. It also checks distinct titles because a copied example can have a fresh ID. This is a rule for the six fixtures only.
 
-The added test saved exactly 400 characters, then attempted a whitespace-only resolution. The API returned HTTP 422. Reading the issue again confirmed that version 1, the In progress status and the previous note were intact.
+Both starts passed. The temporary seventh record disappeared after restart. These checks verify structure and uniqueness, but cannot detect every possible wording change.
 
-Run `npm test` to repeat the database and API checks. The browser checks above were manual.
+## Reproduce the results
+
+Run `npm ci`, then `npm test` and `npm run build`. All 13 automated tests passed locally. The tests use temporary MongoDB instances. The browser walkthrough in the README is a separate manual check.

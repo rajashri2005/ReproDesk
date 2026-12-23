@@ -71,17 +71,16 @@ Start a local MongoDB server or supply your own dedicated database URI in an unt
 
 This is a local, single-workspace evaluation app. It has no authentication or per-user permissions. Keep it on loopback and use fictional reports. Search is client-side, the list is unpaginated, and updates in another tab require refresh. There is no delete operation because the activity trail is retained. Demo mode resets all examples on restart.
 
-The 12 automated tests include a [restart check](tests/demo.test.js) that verifies the demo uses a separate database. In a browser, a second tab encountered a conflict after the first started work. **Reload issue** recovered the current version. Reopening a resolved issue preserved its reason after refresh. Searching for CSV with High priority returned one example, and clearing an unmatched search restored all reports.
+The 13 automated tests include a [restart check](tests/demo.test.js) that verifies the demo uses a separate database. In a browser, a second tab encountered a conflict after the first started work. **Reload issue** recovered the current version. Reopening a resolved issue preserved its reason after refresh. Searching for CSV with High priority returned one example, and clearing an unmatched search restored all reports.
 
 ## AI development experience
 
-Codex assisted with implementation and tests. The Code0 VS Code extension (CodeZero) supported four review and testing activities through Git Tree and file diffs.
+Code0 (Frigga CodeZero in VS Code) used OpenRouter's free model for three test-design reviews. Codex assisted with implementation, test writing and documentation. Each recommendation was checked against the actual API and MongoDB results.
 
-| Code0 review | Independent check and outcome |
-| --- | --- |
-| Inspected schema trimming rules | Added tests for padded titles, field limits and rejected writes. |
-| Traced demo startup changes | Extracted a testable lifecycle and verified that restarting removes temporary edits. |
-| Reviewed React dialog handling | Checked focus, discarded drafts and conflict recovery in two browser tabs. |
-| Compared note validation tests | Added coverage for a valid 400-character note and a rejected blank resolution. |
+| Task | Code0 suggestion | Independent verification and outcome |
+| --- | --- | --- |
+| Concurrent edits | Run parallel requests and check the counter. | Corrected the expected result to one successful PATCH and one conflict. MongoDB stored version 1 with exactly one new history entry. |
+| Reopening an issue | Submit whitespace and reread the report. | Used the actual PATCH route and verified HTTP 422. The entire resolved report stayed unchanged. |
+| Demo data | Check IDs, titles and timestamps in addition to count. | Verified six distinct IDs and titles, valid timestamps and a clean restart after adding a seventh issue. |
 
-OpenRouter was disconnected during the review. Code0 provided repository navigation and comparisons. No generated answers from Code0 were used. See the [development log](docs/CODE0.md) for the changes and results.
+The [Code0 development log](docs/CODE0.md) explains which suggestions needed correction. Run `npm test` to repeat all 13 checks.

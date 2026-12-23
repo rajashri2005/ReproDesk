@@ -76,7 +76,10 @@ test("concurrent tabs advance a revision exactly once", async () => {
     ),
   );
   assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
-  assert.equal((await Issue.findById(issue._id)).history.length, 2);
+  const saved = await Issue.findById(issue._id);
+  assert.equal(saved.version, 1);
+  assert.equal(saved.status, "In progress");
+  assert.deepEqual(saved.history.map((entry) => entry.status), ["Open", "In progress"]);
 });
 test("malformed JSON and cross-site submissions are rejected", async () => {
   await api.post(path).type("json").send("{").expect(400);
@@ -152,4 +155,17 @@ test("400 characters are accepted and blank resolution notes cannot advance a re
   assert.equal(result.body.history[1].note, note);
   assert.equal(result.body.version, 1);
   assert.equal(result.body.status, "In progress");
+});
+
+test("whitespace cannot reopen a resolved report or change its audit trail", async () => {
+  const url = path + "/" + (await create())._id;
+  const update = (version, status, note) =>
+    api.patch(url).send({ version, status, note });
+  await update(0, "In progress", "Reproduced locally").expect(200);
+  await update(1, "Resolved", "Fixed the date filter").expect(200);
+  const before = (await api.get(url).expect(200)).body;
+  assert.equal(before.status, "Resolved");
+  await update(2, "Open", "    \t   ").expect(422);
+  const after = (await api.get(url).expect(200)).body;
+  assert.deepEqual(after, before);
 });
