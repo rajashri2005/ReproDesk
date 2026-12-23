@@ -119,3 +119,37 @@ test("a creation response links to the saved resource and omits caching", async 
   const detail = await api.get(result.headers.location).expect(200);
   assert.deepEqual(detail.body, result.body);
 });
+test("report validation trims input before enforcing field limits", async () => {
+  const saved = await api
+    .post(path)
+    .send({ ...report, title: "  Valid  ", steps: "a".repeat(1500) })
+    .expect(201);
+  assert.equal(saved.body.title, "Valid");
+  for (const extra of [
+    { title: "  four  " },
+    { title: "a".repeat(101) },
+    { steps: "a".repeat(1501) },
+    { actual: "   " },
+  ])
+    await api
+      .post(path)
+      .send({ ...report, ...extra })
+      .expect(400);
+  assert.equal(await Issue.countDocuments(), 1);
+});
+test("400 characters are accepted and blank resolution notes cannot advance a report", async () => {
+  const url = path + "/" + (await create())._id;
+  const note = "a".repeat(400);
+  await api
+    .patch(url)
+    .send({ status: "In progress", version: 0, note })
+    .expect(200);
+  await api
+    .patch(url)
+    .send({ status: "Resolved", version: 1, note: "     " })
+    .expect(422);
+  const result = await api.get(url).expect(200);
+  assert.equal(result.body.history[1].note, note);
+  assert.equal(result.body.version, 1);
+  assert.equal(result.body.status, "In progress");
+});

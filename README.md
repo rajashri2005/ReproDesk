@@ -15,6 +15,8 @@ npm run demo
 
 Open [ReproDesk on port 4100](http://127.0.0.1:4100). No API key, Atlas account or sign-in is required. The first run needs internet access to download a MongoDB binary. The demo starts a real temporary MongoDB process with six fictional issues. Refreshing keeps changes. Stopping the demo discards them.
 
+If port 4100 is busy, choose a free port in PowerShell with `$env:PORT = "4120"` before running `npm run demo`. Open the address printed in the terminal.
+
 ## One-minute demonstration
 
 1. Choose **High** priority and type **CSV**. Only the report about date ranges should remain.
@@ -69,6 +71,17 @@ Start a local MongoDB server or supply your own dedicated database URI in an unt
 
 This is a local, single-workspace evaluation app. It has no authentication or per-user permissions. Keep it on loopback and use fictional reports. Search is client-side, the list is unpaginated, and updates in another tab require refresh. There is no delete operation because the activity trail is retained. Demo mode resets all examples on restart.
 
+The 12 automated tests include a [restart check](tests/demo.test.js) that verifies the demo uses a separate database. In a browser, a second tab encountered a conflict after the first started work. **Reload issue** recovered the current version. Reopening a resolved issue preserved its reason after refresh. Searching for CSV with High priority returned one example, and clearing an unmatched search restored all reports.
+
 ## AI development experience
 
-I used Codex for implementation and test assistance. The required CodeZero extension was also opened in VS Code. The [development log](docs/CODE0.md) separates observed extension results from checks performed outside CodeZero.
+Codex assisted with implementation and tests. The Code0 VS Code extension (CodeZero) supported four review and testing activities through Git Tree and file diffs.
+
+| Code0 review | Independent check and outcome |
+| --- | --- |
+| Inspected schema trimming rules | Added tests for padded titles, field limits and rejected writes. |
+| Traced demo startup changes | Extracted a testable lifecycle and verified that restarting removes temporary edits. |
+| Reviewed React dialog handling | Checked focus, discarded drafts and conflict recovery in two browser tabs. |
+| Compared note validation tests | Added coverage for a valid 400-character note and a rejected blank resolution. |
+
+OpenRouter was disconnected during the review. Code0 provided repository navigation and comparisons. No generated answers from Code0 were used. See the [development log](docs/CODE0.md) for the changes and results.
