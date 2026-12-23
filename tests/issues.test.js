@@ -86,3 +86,36 @@ test("malformed JSON and cross-site submissions are rejected", async () => {
     .send(report)
     .expect(403);
 });
+test("invalid updates leave the current version and history unchanged", async () => {
+  const issue = await create();
+  const url = path + "/" + issue._id;
+  for (const patch of [
+    { status: "In progress" },
+    { version: -1, status: "In progress" },
+    { version: 0, status: "In progress", note: "a".repeat(401) },
+    { version: 0, status: "Resolved", history: [] },
+  ]) {
+    await api.patch(url).send(patch).expect(400);
+  }
+  const saved = await Issue.findById(issue._id);
+  assert.equal(saved.version, 0);
+  assert.equal(saved.history.length, 1);
+});
+test("only JSON reports within the request limit are accepted", async () => {
+  await api.post(path).type("text").send("hello").expect(415);
+  await api
+    .post(path)
+    .send({ ...report, steps: "x".repeat(25000) })
+    .expect(413);
+  assert.equal(await Issue.countDocuments(), 0);
+});
+test("a creation response links to the saved resource and omits caching", async () => {
+  const result = await api
+    .post(path)
+    .send(report)
+    .expect(201)
+    .expect("Cache-Control", "no-store");
+  assert.equal(result.headers.location, path + "/" + result.body._id);
+  const detail = await api.get(result.headers.location).expect(200);
+  assert.deepEqual(detail.body, result.body);
+});

@@ -58,21 +58,17 @@ app.patch("/api/issues/:id", async (req, res) => {
     .lean();
   if (!current) return res.status(404).json({ error: "Issue not found." });
   const conflict = () =>
-    res
-      .status(409)
-      .json({
-        error: "Another tab changed this issue. Reload it before continuing.",
-      });
+    res.status(409).json({
+      error: "Another tab changed this issue. Reload it before continuing.",
+    });
   if (current.version !== version) return conflict();
   if (nextStatus[current.status] !== status)
     return res.status(422).json({ error: "Invalid status transition." });
   if (status !== "In progress" && note.length < 5)
-    return res
-      .status(422)
-      .json({
-        error:
-          "Explain the fix or why you reopened this issue (5 characters minimum).",
-      });
+    return res.status(422).json({
+      error:
+        "Explain the fix or why you reopened this issue (5 characters minimum).",
+    });
   // Only one editor can advance a given revision. Record the event in the same write.
   const updated = await Issue.findOneAndUpdate(
     { _id: current._id, version },
@@ -92,13 +88,11 @@ app.use("/api", (req, res) =>
 app.use(express.static(fileURLToPath(new URL("../dist", import.meta.url))));
 app.use((err, req, res, next) => {
   if (err instanceof ZodError)
-    return res
-      .status(400)
-      .json({
-        error: err.issues
-          .map((i) => i.path.join(".") + " " + i.message)
-          .join(". "),
-      });
+    return res.status(400).json({
+      error: err.issues
+        .map((i) => i.path.join(".") + " " + i.message)
+        .join(". "),
+    });
   if (err.type === "entity.parse.failed")
     return res.status(400).json({ error: "Invalid JSON." });
   if (err.status === 413)
